@@ -1,0 +1,10 @@
+{
+  "name": "saltcorn-imap",
+  "version": "2.0.0",
+  "description": "Saltcorn-Aktionen: IMAP-Postfächer aus einer Tabelle abrufen und Anhänge als Datensätze mit Dateifeld übernehmen",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "pv-host.net",
+  "engines": { "node": ">=20" },
+  "dependencies": { "imapflow": "2.12.2", "mailparser": "3.15.0" }
+}

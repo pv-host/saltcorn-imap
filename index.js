@@ -1,0 +1,78 @@
+"use strict";
+// saltcorn-imap: IMAP-Postfaecher aus einer Saltcorn-Tabelle abrufen und Anhaenge als Zeilen
+// (mit Dateifeld) in eine Zieltabelle schreiben. Allgemein verwendbar.
+const Table = require("@saltcorn/data/models/table");
+const { abrufKonto, test } = require("./lib/abruf");
+const { encrypt } = require("./lib/geheim");
+
+const PFLICHT = "Erwartete Felder der Kontentabelle: host, port, tls, tls_pruefen, benutzer, passwort, ordner, ziel_ordner, abruf_ab, aktiv, uidvalidity, letzte_uid, letzter_abruf, letzter_fehler";
+const tabellen = async () => (await Table.find({})).map((t) => t.name);
+
+const abrufFelder = async () => [
+  { name: "konten_tabelle", label: "Kontentabelle", type: "String", required: true, attributes: { options: await tabellen() }, sublabel: PFLICHT },
+  { name: "ziel_tabelle", label: "Zieltabelle", type: "String", required: true, attributes: { options: await tabellen() } },
+  { name: "datei_feld", label: "Dateifeld (Zieltabelle)", type: "String", required: true },
+  { name: "konto_feld", label: "Schlüsselfeld Konto (Zieltabelle)", type: "String", sublabel: "Key-Feld auf die Kontentabelle, optional" },
+  { name: "schluessel_feld", label: "Feld Nachrichtenschlüssel", type: "String", sublabel: "verhindert Doppelübernahmen, empfohlen" },
+  { name: "teil_feld", label: "Feld Teilnummer", type: "String" },
+  { name: "zuordnung", label: "Weitere Zuordnungen", type: "String", fieldview: "textarea",
+    sublabel: "je Zeile zielfeld=quelle. Quellen: absender, betreff, empfangen_am, message_id, adressen, dateiname, mime, groesse, sha256, teile, konto.<feld>, text:<Konstante>" },
+  { name: "datei_ordner", label: "Ordner im Dateispeicher", type: "String", default: "/eingang/{jahr}/{monat}" },
+  { name: "datei_rolle", label: "Leserolle der Dateien (ID)", type: "Integer", default: 1, sublabel: "1 = nur Administratoren; Zugriff für Fachanwender über geschützte Ansichten" },
+  { name: "limit", label: "Max. Nachrichten je Konto und Lauf", type: "Integer", default: 50 },
+];
+async function lauf(cfg, nurKonto) {
+  const kt = Table.findOne({ name: cfg.konten_tabelle });
+  const ziel = Table.findOne({ name: cfg.ziel_tabelle });
+  if (!kt || !ziel) return { error: "Konten- oder Zieltabelle nicht gefunden" };
+  const konten = nurKonto ? [await kt.getRow({ id: nurKonto })] : await kt.getRows({ aktiv: true });
+  const out = [];
+  for (const k of konten.filter(Boolean)) {
+    if (!k.host) continue;
+    const r = await abrufKonto({ konto: k, kontenTabelle: kt, ziel, cfg });
+    out.push(`${k.bezeichnung || k.benutzer}: ${r.uebersprungen || `${r.neu || 0} Nachricht(en)` + (r.fehler && r.fehler.length ? `, Fehler: ${r.fehler.join("; ")}` : "")}`);
+  }
+  return out;
+}
+const actions = {
+  imap_abrufen: {
+    description: "Alle aktiven IMAP-Konten einer Tabelle abrufen (für zeitgesteuerte Trigger)",
+    configFields: abrufFelder,
+    run: async ({ configuration }) => {
+      const r = await lauf(configuration);
+      return r.error ? r : { notify: r.join(" | ") || "Keine aktiven Konten" };
+    },
+  },
+  imap_konto_abrufen: {
+    description: "Dieses IMAP-Konto jetzt abrufen (Schaltfläche in der Kontentabelle)",
+    requireRow: true,
+    configFields: abrufFelder,
+    run: async ({ row, configuration }) => {
+      const r = await lauf(configuration, row.id);
+      return r.error ? r : { notify: r.join(" | "), reload_page: true };
+    },
+  },
+  imap_verbindung_testen: {
+    description: "Anmeldung und Ordner des IMAP-Kontos prüfen (Zeile der Kontentabelle)",
+    requireRow: true,
+    configFields: [],
+    run: async ({ row, table }) => {
+      try {
+        const k = (await table.getRow({ id: row.id })) || row;
+        const st = await test(k);
+        return { notify: `Verbindung in Ordnung: ${st.messages} Nachricht(en) in ${k.ordner || "INBOX"}` };
+      } catch (e) { return { error: "IMAP-Test fehlgeschlagen: " + e.message }; }
+    },
+  },
+  imap_passwort_schuetzen: {
+    description: "Validate-Trigger: Passwortfeld vor dem Speichern verschlüsseln; leere Eingabe behält das bisherige Passwort",
+    configFields: async ({ table }) => [{ name: "feld", label: "Passwortfeld", type: "String", default: "passwort", attributes: { options: table ? table.getFields().map((f) => f.name) : [] } }],
+    run: async ({ row, configuration, old_row }) => {
+      const f = configuration.feld || "passwort";
+      if (!(f in row)) return;
+      if (row[f] === "" || row[f] == null) return old_row ? { set_fields: { [f]: old_row[f] } } : undefined;
+      return { set_fields: { [f]: encrypt(row[f]) } };
+    },
+  },
+};
+module.exports = { sc_plugin_api_version: 1, plugin_name: "saltcorn-imap", actions };
