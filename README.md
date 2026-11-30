@@ -1,4 +1,4 @@
-# saltcorn-imap 2.0.2
+# saltcorn-imap 2.0.3
 
 Generisches Saltcorn-Plugin: ruft IMAP-Postfächer ab, die als Datensätze einer beliebigen Saltcorn-Tabelle gepflegt werden, und legt jeden Anhang (bzw. den Nachrichtentext, wenn kein Anhang vorhanden ist) als Datensatz mit Dateifeld in einer Zieltabelle an. Reine npm-Pakete (imapflow, mailparser).
 
@@ -32,11 +32,14 @@ Scheitert der Verbindungsaufbau (Test oder Abruf), prüft das Plugin Schritt fü
 | Feld | Bedeutung |
 |---|---|
 | Interne Adressen | je Zeile `Name=IP`, z. B. `imap.example.de=192.168.1.10`. Verbunden wird mit der IP, das Zertifikat wird gegen den Namen geprüft. Gilt auch, wenn im Konto die IP steht. |
+| Interner DNS-Server | IP(s) des internen DNS, kommagetrennt (auch `ip:port`). Servernamen werden darüber statt über das DNS des Containers aufgelöst; verbunden wird mit der gelieferten IP, geprüft gegen den Namen. Die Zuordnung hat Vorrang. |
 | Zusätzliche CA-Zertifikate (PEM) | für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate |
 
-Damit lässt sich ein Mailserver im selben Netz (kein NAT-Loopback) mit eingeschalteter Zertifikatsprüfung nutzen, ohne den Container zu ändern. Bei ausgeschalteter Prüfung meldet der Verbindungstest, auf welche Namen das Zertifikat lautet und was für eine geprüfte Verbindung fehlt.
+Hintergrund: Der Container nutzt sein eigenes DNS und erhält oft die öffentliche Adresse, während Rechner im Netz vom internen DNS die interne bekommen. Damit lässt sich ein Mailserver im selben Netz (kein NAT-Loopback) mit eingeschalteter Zertifikatsprüfung nutzen, ohne den Container zu ändern. Bei ausgeschalteter Prüfung meldet der Verbindungstest, auf welche Namen das Zertifikat lautet und was für eine geprüfte Verbindung fehlt.
 
 ## Änderungen
+
+- 2.0.3: Interner DNS-Server in der Modulkonfiguration; Verbindungstest zeigt den Weg (Name → IP, Quelle); Diagnose erkennt Auflösung zur öffentlichen Adresse.
 
 - 2.0.2: Modulkonfiguration mit Adresszuordnung Name=IP und eigener CA; Zertifikatsprüfung auch bei interner Adresse; Zertifikatshinweis im Verbindungstest; Diagnose-Meldungen auf Deutsch mit technischem Detail.
 

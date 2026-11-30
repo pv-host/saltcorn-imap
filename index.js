@@ -14,9 +14,10 @@ const configuration_workflow = () => new Workflow({
     name: "Netzwerk",
     form: () => new Form({
       labelCols: 3,
-      blurb: "Optional. Liegt der Mailserver im selben Netz und ist er unter seinem öffentlichen Namen von innen nicht erreichbar, hier Name und interne Adresse zuordnen. Im Postfach bleibt der Name stehen, die Zertifikatsprüfung bleibt wirksam, verbunden wird mit der internen Adresse.",
+      blurb: "Optional. Löst der Container den Namen des Mailservers anders auf als die Rechner im internen Netz (öffentliche statt interne Adresse), hier den internen DNS-Server eintragen oder Name und interne Adresse fest zuordnen. Im Postfach bleibt der Name stehen, die Zertifikatsprüfung bleibt wirksam, verbunden wird mit der internen Adresse.",
       fields: [
         { name: "adressen", label: "Interne Adressen", type: "String", fieldview: "textarea", sublabel: "je Zeile Name=IP, z. B. imap.example.de=192.168.1.10" },
+        { name: "dns_server", label: "Interner DNS-Server", type: "String", sublabel: "optional, IP(s) des internen DNS (z. B. Router oder Domänencontroller), kommagetrennt. Servernamen der Postfächer werden darüber aufgelöst statt über das DNS des Containers." },
         { name: "ca_pem", label: "Zusätzliche CA-Zertifikate (PEM)", type: "String", fieldview: "textarea", sublabel: "nur für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate" },
       ],
     }),
@@ -78,7 +79,7 @@ const actions = {
       try {
         const k = (await table.getRow({ id: row.id })) || row;
         const st = await test(k);
-        return { notify: `Verbindung in Ordnung: ${st.messages} Nachricht(en) in ${k.ordner || "INBOX"}${st.hinweis ? ". " + st.hinweis : ""}` };
+        return { notify: `Verbindung in Ordnung (${st.weg}): ${st.messages} Nachricht(en) in ${k.ordner || "INBOX"}${st.hinweis ? ". " + st.hinweis : ""}` };
       } catch (e) { return { error: "IMAP-Test fehlgeschlagen: " + e.message }; }
     },
   },
