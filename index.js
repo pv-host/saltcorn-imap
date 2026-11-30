@@ -4,6 +4,24 @@
 const Table = require("@saltcorn/data/models/table");
 const { abrufKonto, test } = require("./lib/abruf");
 const { encrypt } = require("./lib/geheim");
+const { setCfg } = require("./lib/netz");
+const Workflow = require("@saltcorn/data/models/workflow");
+const Form = require("@saltcorn/data/models/form");
+
+// Modulkonfiguration (optional): interne Adressen und eigene CA – gilt für alle Konten
+const configuration_workflow = () => new Workflow({
+  steps: [{
+    name: "Netzwerk",
+    form: () => new Form({
+      labelCols: 3,
+      blurb: "Optional. Liegt der Mailserver im selben Netz und ist er unter seinem öffentlichen Namen von innen nicht erreichbar, hier Name und interne Adresse zuordnen. Im Postfach bleibt der Name stehen, die Zertifikatsprüfung bleibt wirksam, verbunden wird mit der internen Adresse.",
+      fields: [
+        { name: "adressen", label: "Interne Adressen", type: "String", fieldview: "textarea", sublabel: "je Zeile Name=IP, z. B. imap.example.de=192.168.1.10" },
+        { name: "ca_pem", label: "Zusätzliche CA-Zertifikate (PEM)", type: "String", fieldview: "textarea", sublabel: "nur für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate" },
+      ],
+    }),
+  }],
+});
 
 const PFLICHT = "Erwartete Felder der Kontentabelle: host, port, tls, tls_pruefen, benutzer, passwort, ordner, ziel_ordner, abruf_ab, aktiv, uidvalidity, letzte_uid, letzter_abruf, letzter_fehler";
 const tabellen = async () => (await Table.find({})).map((t) => t.name);
@@ -60,7 +78,7 @@ const actions = {
       try {
         const k = (await table.getRow({ id: row.id })) || row;
         const st = await test(k);
-        return { notify: `Verbindung in Ordnung: ${st.messages} Nachricht(en) in ${k.ordner || "INBOX"}` };
+        return { notify: `Verbindung in Ordnung: ${st.messages} Nachricht(en) in ${k.ordner || "INBOX"}${st.hinweis ? ". " + st.hinweis : ""}` };
       } catch (e) { return { error: "IMAP-Test fehlgeschlagen: " + e.message }; }
     },
   },
@@ -75,4 +93,10 @@ const actions = {
     },
   },
 };
-module.exports = { sc_plugin_api_version: 1, plugin_name: "saltcorn-imap", actions };
+module.exports = {
+  sc_plugin_api_version: 1,
+  plugin_name: "saltcorn-imap",
+  configuration_workflow,
+  actions: (cfg) => { if (cfg) setCfg(cfg); return actions; },
+  onLoad: async (cfg) => { setCfg(cfg); },
+};

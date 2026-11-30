@@ -1,10 +1,10 @@
-# saltcorn-imap 2.0.0
+# saltcorn-imap 2.0.2
 
 Generisches Saltcorn-Plugin: ruft IMAP-Postfächer ab, die als Datensätze einer beliebigen Saltcorn-Tabelle gepflegt werden, und legt jeden Anhang (bzw. den Nachrichtentext, wenn kein Anhang vorhanden ist) als Datensatz mit Dateifeld in einer Zieltabelle an. Reine npm-Pakete (imapflow, mailparser).
 
 ## Kontentabelle
 
-Erwartete Felder: `host`, `port`, `tls`, `tls_pruefen`, `benutzer`, `passwort`, `ordner`, `ziel_ordner`, `abruf_ab`, `aktiv`, `uidvalidity`, `letzte_uid`, `letzter_abruf`, `letzter_fehler`. Weitere Felder (z. B. Firma) sind frei und über `konto.<feld>` zuordenbar. saltcorn-invoicedesk legt diese Tabelle als `postfach` an.
+Erwartete Felder: `host`, `port`, `tls`, `tls_pruefen`, `benutzer`, `passwort`, `ordner`, `ziel_ordner`, `abruf_ab`, `aktiv`, `uidvalidity`, `letzte_uid`, `letzter_abruf`, `letzter_fehler`. Optional `tls_name`: Zertifikatsname, wenn als `host` eine interne IP eingetragen ist (TLS-Prüfung bleibt eingeschaltet). Weitere Felder (z. B. Firma) sind frei und über `konto.<feld>` zuordenbar. saltcorn-invoicedesk legt diese Tabelle als `postfach` an.
 
 ## Aktionen
 
@@ -22,5 +22,24 @@ Konfiguration je Aktion: Konten- und Zieltabelle, Dateifeld, Schlüsselfeld Kont
 - Fortschritt je Konto über `uidvalidity`/`letzte_uid`; parallele Läufe je Konto sind per Datenbanksperre ausgeschlossen.
 - Nach Übernahme optional Verschieben in `ziel_ordner` (z. B. `Verarbeitet`), sonst bleibt die Nachricht im Postfach.
 - Passwörter AES-256-GCM-verschlüsselt (Schlüssel `SALTCORN_PLUGIN_SECRET_KEY`, ersatzweise Sitzungsgeheimnis).
+
+## Verbindungsdiagnose
+
+Scheitert der Verbindungsaufbau (Test oder Abruf), prüft das Plugin Schritt für Schritt Namensauflösung, TCP je Adresse, TLS/Zertifikat und IMAP-Begrüßung und ergänzt die Meldung entsprechend, z. B. „keine Antwort auf Port 993 innerhalb 10 s“ (Firewall, Podman-Netz, NAT-Loopback), „Port geschlossen“, „antwortet nicht mit TLS“, „Zertifikat abgelehnt“ oder „Anmeldung abgelehnt“. Verbindungsaufbau-Zeitlimit 30 s.
+
+## Modulkonfiguration (optional)
+
+| Feld | Bedeutung |
+|---|---|
+| Interne Adressen | je Zeile `Name=IP`, z. B. `imap.example.de=192.168.1.10`. Verbunden wird mit der IP, das Zertifikat wird gegen den Namen geprüft. Gilt auch, wenn im Konto die IP steht. |
+| Zusätzliche CA-Zertifikate (PEM) | für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate |
+
+Damit lässt sich ein Mailserver im selben Netz (kein NAT-Loopback) mit eingeschalteter Zertifikatsprüfung nutzen, ohne den Container zu ändern. Bei ausgeschalteter Prüfung meldet der Verbindungstest, auf welche Namen das Zertifikat lautet und was für eine geprüfte Verbindung fehlt.
+
+## Änderungen
+
+- 2.0.2: Modulkonfiguration mit Adresszuordnung Name=IP und eigener CA; Zertifikatsprüfung auch bei interner Adresse; Zertifikatshinweis im Verbindungstest; Diagnose-Meldungen auf Deutsch mit technischem Detail.
+
+- 2.0.1: Verbindungsdiagnose, Zeitlimit 30 s statt 90 s, optionales Feld `tls_name`, Server und Benutzer werden um Leerzeichen bereinigt.
 
 Lizenz: MIT
