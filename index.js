@@ -3,7 +3,7 @@
 // (mit Dateifeld) in eine Zieltabelle schreiben. Allgemein verwendbar.
 const Table = require("@saltcorn/data/models/table");
 const { abrufKonto, test } = require("./lib/abruf");
-const { encrypt } = require("./lib/geheim");
+const { encrypt, decrypt } = require("./lib/geheim");
 const { setCfg } = require("./lib/netz");
 const Workflow = require("@saltcorn/data/models/workflow");
 const Form = require("@saltcorn/data/models/form");
@@ -90,13 +90,28 @@ const actions = {
     run: async ({ row, configuration, old_row }) => {
       const f = configuration.feld || "passwort";
       if (!(f in row)) return;
-      if (row[f] === "" || row[f] == null) return old_row ? { set_fields: { [f]: old_row[f] } } : undefined;
+      // leer oder unverändert (Platzhalter aus der Feldansicht imap_passwort): bisheriges Passwort behalten
+      if (row[f] === "" || row[f] == null || (typeof row[f] === "string" && /^\u2022+$/.test(row[f]))) return old_row ? { set_fields: { [f]: old_row[f] } } : undefined;
       return { set_fields: { [f]: encrypt(row[f]) } };
+    },
+  },
+};
+
+// Feldansicht für Passwortfelder: zeigt das gespeicherte Passwort nur als Punkte in seiner tatsächlichen Länge
+// (nicht den verschlüsselten Wert); unverändert gespeichert bleibt das bisherige Passwort (Trigger imap_passwort_schuetzen).
+const esc = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fieldviews = {
+  imap_passwort: {
+    type: "String", isEdit: true, description: "Passwort – zeigt nur die Länge des gespeicherten Passworts, kein automatisches Ausfüllen durch den Browser",
+    run: (nm, v, attrs = {}, cls, required, field) => {
+      let n = 0; try { n = v ? [...decrypt(v)].length : 0; } catch (_) { n = 0; }
+      return `<input type="password" class="form-control ${esc(cls || "")}" data-fieldname="${esc(field ? field.name : nm)}" name="${esc(nm)}" id="input${esc(nm)}" value="${"\u2022".repeat(n)}" autocomplete="new-password" onfocus="this.select()"${attrs.readonly ? " readonly" : ""}${required && !n ? " required" : ""}>`;
     },
   },
 };
 module.exports = {
   sc_plugin_api_version: 1,
+  fieldviews: () => fieldviews,
   plugin_name: "saltcorn-imap",
   configuration_workflow,
   actions: (cfg) => { if (cfg) setCfg(cfg); return actions; },
