@@ -68,7 +68,8 @@ const actions = {
     configFields: abrufFelder,
     run: async ({ row, configuration }) => {
       const r = await lauf(configuration, row.id);
-      return r.error ? r : { notify: r.join(" | "), reload_page: true };
+      // Meldung erst lesen lassen, dann neu laden (reload_page würde die Meldung sofort verwerfen)
+      return r.error ? r : { notify: r.join(" | ") || "Keine neuen Nachrichten", eval_js: "setTimeout(function(){location.reload()},4000)" };
     },
   },
   imap_verbindung_testen: {

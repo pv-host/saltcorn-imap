@@ -1,4 +1,4 @@
-# saltcorn-imap 2.0.3
+# saltcorn-imap 2.0.5
 
 Generisches Saltcorn-Plugin: ruft IMAP-Postfächer ab, die als Datensätze einer beliebigen Saltcorn-Tabelle gepflegt werden, und legt jeden Anhang (bzw. den Nachrichtentext, wenn kein Anhang vorhanden ist) als Datensatz mit Dateifeld in einer Zieltabelle an. Reine npm-Pakete (imapflow, mailparser).
 
@@ -27,17 +27,22 @@ Konfiguration je Aktion: Konten- und Zieltabelle, Dateifeld, Schlüsselfeld Kont
 
 Scheitert der Verbindungsaufbau (Test oder Abruf), prüft das Plugin Schritt für Schritt Namensauflösung, TCP je Adresse, TLS/Zertifikat und IMAP-Begrüßung und ergänzt die Meldung entsprechend, z. B. „keine Antwort auf Port 993 innerhalb 10 s“ (Firewall, Podman-Netz, NAT-Loopback), „Port geschlossen“, „antwortet nicht mit TLS“, „Zertifikat abgelehnt“ oder „Anmeldung abgelehnt“. Verbindungsaufbau-Zeitlimit 30 s.
 
+Anmeldung (ab 2.0.6): Lehnt der Server die automatisch gewählte Anmeldung (AUTHENTICATE PLAIN) ab, versucht das Plugin IMAP-LOGIN und danach AUTHENTICATE LOGIN. Der erfolgreiche Weg steht in der Testmeldung („Anmeldung LOGIN“). Scheitern alle, nennt die Meldung die Serverantworten, die angebotenen AUTH-Verfahren und Länge sowie Auffälligkeiten des gespeicherten Passworts (Leerzeichen am Rand, Nicht-ASCII-Zeichen, doppelte Verschlüsselung), ohne es anzuzeigen. Optionales Kontofeld `anmeldung` (`LOGIN`, `AUTH=PLAIN` oder `AUTH=LOGIN`) legt das Verfahren fest.
+
 ## Modulkonfiguration (optional)
 
 | Feld | Bedeutung |
 |---|---|
-| Interne Adressen | je Zeile `Name=IP`, z. B. `imap.example.de=192.168.1.10`. Verbunden wird mit der IP, das Zertifikat wird gegen den Namen geprüft. Gilt auch, wenn im Konto die IP steht. |
+| Interne Adressen | je Zeile `Name=IP`, z. B. `imap.example.de=192.168.1.10` (auch `Name IP`, `Name: IP` oder hosts-Format `IP Name …`). Hat Vorrang vor dem DNS-Server. Verbunden wird mit der IP, das Zertifikat wird gegen den Namen geprüft. Gilt auch, wenn im Konto die IP steht. |
 | Interner DNS-Server | IP(s) des internen DNS, kommagetrennt (auch `ip:port`). Servernamen werden darüber statt über das DNS des Containers aufgelöst; verbunden wird mit der gelieferten IP, geprüft gegen den Namen. Die Zuordnung hat Vorrang. |
 | Zusätzliche CA-Zertifikate (PEM) | für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate |
 
 Hintergrund: Der Container nutzt sein eigenes DNS und erhält oft die öffentliche Adresse, während Rechner im Netz vom internen DNS die interne bekommen. Damit lässt sich ein Mailserver im selben Netz (kein NAT-Loopback) mit eingeschalteter Zertifikatsprüfung nutzen, ohne den Container zu ändern. Bei ausgeschalteter Prüfung meldet der Verbindungstest, auf welche Namen das Zertifikat lautet und was für eine geprüfte Verbindung fehlt.
 
 ## Änderungen
+
+- 2.0.5: „Jetzt abrufen“ zeigt die Meldung mit der Anzahl der Nachrichten vier Sekunden lang an und lädt erst danach die Seite neu. Vorher ging die Meldung durch das sofortige Neuladen verloren.
+- 2.0.4: Diagnose nennt die tatsächliche Quelle der Adresse (DNS-Server statt „Zuordnung“) und erkennt, wenn auch der eingetragene DNS-Server die öffentliche Adresse liefert; Zuordnung akzeptiert weitere Schreibweisen inkl. hosts-Format, nicht verstandene Zeilen werden im Test gemeldet.
 
 - 2.0.3: Interner DNS-Server in der Modulkonfiguration; Verbindungstest zeigt den Weg (Name → IP, Quelle); Diagnose erkennt Auflösung zur öffentlichen Adresse.
 
