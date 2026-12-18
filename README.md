@@ -37,6 +37,8 @@ Feldansicht `imap_passwort` (ab 2.0.8, Typ String): Passwortfeld, das statt des 
 |---|---|
 | Interne Adressen | je Zeile `Name=IP`, z. B. `imap.example.de=192.168.1.10` (auch `Name IP`, `Name: IP` oder hosts-Format `IP Name …`). Hat Vorrang vor dem DNS-Server. Verbunden wird mit der IP, das Zertifikat wird gegen den Namen geprüft. Gilt auch, wenn im Konto die IP steht. |
 | Interner DNS-Server | IP(s) des internen DNS, kommagetrennt (auch `ip:port`). Servernamen werden darüber statt über das DNS des Containers aufgelöst; verbunden wird mit der gelieferten IP, geprüft gegen den Namen. Die Zuordnung hat Vorrang. |
+| Zertifikatsprüfung abschalten für Server | ab 2.0.9: Servernamen oder IPs (kommagetrennt, auch `*.domain.de`), deren Zertifikat nicht geprüft wird, z. B. ein interner Mailserver mit eigenem Zertifikat; gilt zusätzlich zum Schalter „Zertifikat prüfen“ (`tls_pruefen`) im Postfach, die Verbindung bleibt verschlüsselt |
+| Zertifikatsprüfung für alle Postfächer abschalten | ab 2.0.9: schaltet die Prüfung für alle Postfächer ab (nur für rein interne Mailserver) |
 | Zusätzliche CA-Zertifikate (PEM) | für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate |
 
 Hintergrund: Der Container nutzt sein eigenes DNS und erhält oft die öffentliche Adresse, während Rechner im Netz vom internen DNS die interne bekommen. Damit lässt sich ein Mailserver im selben Netz (kein NAT-Loopback) mit eingeschalteter Zertifikatsprüfung nutzen, ohne den Container zu ändern. Bei ausgeschalteter Prüfung meldet der Verbindungstest, auf welche Namen das Zertifikat lautet und was für eine geprüfte Verbindung fehlt.
@@ -45,6 +47,10 @@ Hintergrund: Der Container nutzt sein eigenes DNS und erhält oft die öffentlic
 
 - 2.0.5: „Jetzt abrufen“ zeigt die Meldung mit der Anzahl der Nachrichten vier Sekunden lang an und lädt erst danach die Seite neu. Vorher ging die Meldung durch das sofortige Neuladen verloren.
 - 2.0.4: Diagnose nennt die tatsächliche Quelle der Adresse (DNS-Server statt „Zuordnung“) und erkennt, wenn auch der eingetragene DNS-Server die öffentliche Adresse liefert; Zuordnung akzeptiert weitere Schreibweisen inkl. hosts-Format, nicht verstandene Zeilen werden im Test gemeldet.
+
+- 2.0.9: Zertifikatsprüfung in der Modulkonfiguration je Server oder für alle Postfächer abschaltbar; Meldung bei abgelehntem Zertifikat nennt den gespeicherten Wert von „Zertifikat prüfen“ (leer gilt als an) und die Abhilfe.
+
+- 2.0.8: einzeilige Anmeldefehlermeldung, Feldansicht `imap_passwort`.
 
 - 2.0.3: Interner DNS-Server in der Modulkonfiguration; Verbindungstest zeigt den Weg (Name → IP, Quelle); Diagnose erkennt Auflösung zur öffentlichen Adresse.
 

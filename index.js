@@ -18,6 +18,8 @@ const configuration_workflow = () => new Workflow({
       fields: [
         { name: "adressen", label: "Interne Adressen", type: "String", fieldview: "textarea", sublabel: "je Zeile Name=IP, z. B. imap.example.de=192.168.1.10" },
         { name: "dns_server", label: "Interner DNS-Server", type: "String", sublabel: "optional, IP(s) des internen DNS (z. B. Router oder Domänencontroller), kommagetrennt. Servernamen der Postfächer werden darüber aufgelöst statt über das DNS des Containers." },
+        { name: "zert_aus_server", label: "Zertifikatsprüfung abschalten für Server", type: "String", sublabel: "optional, Servernamen oder IPs (kommagetrennt, auch *.domain.de), deren Zertifikat nicht geprüft wird – z. B. ein interner Mailserver mit eigenem Zertifikat. Gilt zusätzlich zum Schalter „Zertifikat prüfen“ im Postfach. Die Verbindung bleibt verschlüsselt." },
+        { name: "zert_aus", label: "Zertifikatsprüfung für alle Postfächer abschalten", type: "Bool", sublabel: "nur für rein interne Mailserver empfohlen" },
         { name: "ca_pem", label: "Zusätzliche CA-Zertifikate (PEM)", type: "String", fieldview: "textarea", sublabel: "nur für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate" },
       ],
     }),
