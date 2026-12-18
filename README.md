@@ -48,6 +48,8 @@ Hintergrund: Der Container nutzt sein eigenes DNS und erhält oft die öffentlic
 - 2.0.5: „Jetzt abrufen“ zeigt die Meldung mit der Anzahl der Nachrichten vier Sekunden lang an und lädt erst danach die Seite neu. Vorher ging die Meldung durch das sofortige Neuladen verloren.
 - 2.0.4: Diagnose nennt die tatsächliche Quelle der Adresse (DNS-Server statt „Zuordnung“) und erkennt, wenn auch der eingetragene DNS-Server die öffentliche Adresse liefert; Zuordnung akzeptiert weitere Schreibweisen inkl. hosts-Format, nicht verstandene Zeilen werden im Test gemeldet.
 
+- 2.0.10: „Abruf ab“ (`abruf_ab`) gilt bei jedem Abruf: nur Nachrichten, deren Eingangsdatum (Server) ab diesem Tag nach deutscher Zeit liegt; Tagesdaten von Saltcorn (PlainDate) werden korrekt gelesen (bisher wurden auch ältere Nachrichten abgerufen).
+
 - 2.0.9: Zertifikatsprüfung in der Modulkonfiguration je Server oder für alle Postfächer abschaltbar; Meldung bei abgelehntem Zertifikat nennt den gespeicherten Wert von „Zertifikat prüfen“ (leer gilt als an) und die Abhilfe.
 
 - 2.0.8: einzeilige Anmeldefehlermeldung, Feldansicht `imap_passwort`.
