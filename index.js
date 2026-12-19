@@ -23,6 +23,17 @@ const configuration_workflow = () => new Workflow({
         { name: "ca_pem", label: "Zusätzliche CA-Zertifikate (PEM)", type: "String", fieldview: "textarea", sublabel: "nur für eigene/interne Zertifizierungsstellen oder selbst signierte Serverzertifikate" },
       ],
     }),
+  }, {
+    name: "Anhänge",
+    form: () => new Form({
+      labelCols: 3,
+      blurb: "Logos und Signaturbilder in E-Mails werden nicht als eigener Eingang angelegt. Als Logo gilt ein Bild, das kleiner als die Mindestgröße ist, ein flaches Banner, eine GIF-Grafik oder ein im Nachrichtentext eingebettetes bzw. typisch benanntes Bild (image001.png, logo…, signatur…) bis zur 1,5-fachen Mindestgröße. Rechnungen als Scan oder Foto sind deutlich größer und bleiben erhalten. PDF- und XML-Anhänge sind nie betroffen.",
+      fields: [
+        { name: "bild_min_px", label: "Mindestgröße Rechnungsbild (Pixel)", type: "Integer", default: 1000, sublabel: "längere Seite; kleinere Bilder gelten als Logo (Standard 1000, die kürzere Seite muss mindestens 40 % davon haben)" },
+        { name: "bild_min_kb", label: "Mindestgröße Rechnungsbild (KB)", type: "Integer", default: 20, sublabel: "kleinere Bilddateien gelten als Logo (Standard 20)" },
+        { name: "bilder_behalten", label: "Alle Bilder übernehmen", type: "Bool", sublabel: "schaltet die Erkennung ab – jedes Bild wird ein eigener Eingang" },
+      ],
+    }),
   }],
 });
 
@@ -51,7 +62,7 @@ async function lauf(cfg, nurKonto) {
   for (const k of konten.filter(Boolean)) {
     if (!k.host) continue;
     const r = await abrufKonto({ konto: k, kontenTabelle: kt, ziel, cfg });
-    out.push(`${k.bezeichnung || k.benutzer}: ${r.uebersprungen || `${r.neu || 0} Nachricht(en)` + (r.fehler && r.fehler.length ? `, Fehler: ${r.fehler.join("; ")}` : "")}`);
+    out.push(`${k.bezeichnung || k.benutzer}: ${r.uebersprungen || `${r.neu || 0} Nachricht(en)` + (r.bilder ? `, ${r.bilder} Logo/Signaturbild(er) übersprungen` : "") + (r.fehler && r.fehler.length ? `, Fehler: ${r.fehler.join("; ")}` : "")}`);
   }
   return out;
 }

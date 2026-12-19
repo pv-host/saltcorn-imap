@@ -1,4 +1,4 @@
-# saltcorn-imap 2.0.5
+# saltcorn-imap 2.0.11
 
 Generisches Saltcorn-Plugin: ruft IMAP-Postfächer ab, die als Datensätze einer beliebigen Saltcorn-Tabelle gepflegt werden, und legt jeden Anhang (bzw. den Nachrichtentext, wenn kein Anhang vorhanden ist) als Datensatz mit Dateifeld in einer Zieltabelle an. Reine npm-Pakete (imapflow, mailparser).
 
@@ -47,6 +47,8 @@ Hintergrund: Der Container nutzt sein eigenes DNS und erhält oft die öffentlic
 
 - 2.0.5: „Jetzt abrufen“ zeigt die Meldung mit der Anzahl der Nachrichten vier Sekunden lang an und lädt erst danach die Seite neu. Vorher ging die Meldung durch das sofortige Neuladen verloren.
 - 2.0.4: Diagnose nennt die tatsächliche Quelle der Adresse (DNS-Server statt „Zuordnung“) und erkennt, wenn auch der eingetragene DNS-Server die öffentliche Adresse liefert; Zuordnung akzeptiert weitere Schreibweisen inkl. hosts-Format, nicht verstandene Zeilen werden im Test gemeldet.
+
+- 2.0.11: Logos und Signaturbilder werden nicht als Eingang angelegt (`lib/bilder.js`: Bildmaße aus dem Dateikopf für PNG/JPEG/GIF/BMP/WebP, Einbettung per `cid:`, typische Dateinamen). Grenzwerte in der Modulkonfiguration, Seite „Anhänge“: `bild_min_px` (Standard 1000), `bild_min_kb` (Standard 20), `bilder_behalten`. Ergebnis von „Jetzt abrufen“ nennt die Zahl übersprungener Bilder.
 
 - 2.0.10: „Abruf ab“ (`abruf_ab`) gilt bei jedem Abruf: nur Nachrichten, deren Eingangsdatum (Server) ab diesem Tag nach deutscher Zeit liegt; Tagesdaten von Saltcorn (PlainDate) werden korrekt gelesen (bisher wurden auch ältere Nachrichten abgerufen).
 
